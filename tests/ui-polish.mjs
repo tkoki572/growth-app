@@ -164,6 +164,51 @@ await test("Habit未登録表示と共通入力シート登録", async () => {
   assert(registered.totalDays === 0 && registered.registerHidden && registered.rowVisible, "Habit登録後に通常表示へ戻らない");
 });
 
+await test("朝画面の共通デザインと小画面スクロール", async () => {
+  await page.goto(appUrl);
+  await page.evaluate(() => {
+    localStorage.clear();
+    const prepared = createInitialState();
+    const today = getLocalDateString();
+    prepared.tutorialCompleted = true;
+    prepared.habit.name = "勉強30分";
+    prepared.habit.startedDate = getPreviousDateString(today);
+    prepared.habit.lastCompletedDate = getPreviousDateString(today);
+    prepared.habit.streak = 1;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(prepared));
+  });
+  await page.reload();
+  const habitUi = await page.evaluate(() => ({
+    open: habitStartDialog.open,
+    background: getComputedStyle(habitStartDialog).backgroundColor,
+    buttonHeight: habitStartButton.getBoundingClientRect().height,
+    buttonRadius: getComputedStyle(habitStartButton).borderRadius,
+    dateCentered: getComputedStyle(habitStartDate).textAlign === "center"
+  }));
+  assert(habitUi.open && habitUi.background === "rgb(246, 245, 239)", "Habitスタート画面の共通背景が不正");
+  assert(habitUi.buttonHeight >= 50 && habitUi.buttonRadius === "12px" && habitUi.dateCentered, "Habitスタート画面の共通配置が不正");
+  await page.locator("#habitStartButton").click();
+  await page.locator("#dailyMissionAddButton").click();
+  await page.locator("#dailyMissionAddButton").click();
+  await page.setViewportSize({ width: 375, height: 500 });
+  await page.locator("#dailyMissionInputs input").nth(2).focus();
+  const smallScreen = await page.evaluate(() => {
+    const screen = dailyMissionDialog.querySelector(".morning-screen");
+    screen.scrollTop = screen.scrollHeight;
+    const saveRect = dailyMissionSaveButton.getBoundingClientRect();
+    return {
+      dialogHeight: dailyMissionDialog.getBoundingClientRect().height,
+      scrollable: screen.scrollHeight > screen.clientHeight,
+      saveVisible: saveRect.top >= 0 && saveRect.bottom <= window.innerHeight,
+      background: getComputedStyle(dailyMissionDialog).backgroundColor,
+      inputCount: dailyMissionInputs.querySelectorAll("input").length
+    };
+  });
+  assert(smallScreen.dialogHeight <= 500 && smallScreen.scrollable && smallScreen.saveVisible, "小画面でMission操作へスクロールできない");
+  assert(smallScreen.background === habitUi.background && smallScreen.inputCount === 3, "朝画面のデザインまたはMission複数入力が不正");
+  await page.setViewportSize({ width: 375, height: 812 });
+});
+
 if (pageErrors.length) results.push({ name: "JavaScript runtime", status: "FAIL", detail: pageErrors.join(" / ") });
 console.log(JSON.stringify(results, null, 2));
 await browser.close();

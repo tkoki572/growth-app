@@ -60,6 +60,112 @@ await test("アプリ日付のAM3:00切り替え", async () => {
   assert(dates.before === "2026-08-31" && dates.after === "2026-09-01", "AM3:00の日付切り替えが不正");
 });
 
+await test("朝フロー・未記録確認・Habit開始・Mission設定の順序", async () => {
+  await resetApp(() => {
+    const prepared = createInitialState();
+    const today = getLocalDateString();
+    prepared.tutorialCompleted = true;
+    prepared.habit.name = "勉強30分";
+    prepared.habit.startedDate = addDaysToDateString(today, -28);
+    prepared.habit.lastCompletedDate = getPreviousDateString(today);
+    prepared.habit.streak = 29;
+    prepared.habit.totalCompletedDays = 29;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(prepared));
+  });
+  assert(await page.locator("#habitStartDialog").isVisible(), "未記録なしでHabitスタート画面が最初に表示されない");
+  assert(await page.locator("#dailyMissionDialog").isHidden(), "Habit確認前にMission設定画面が表示された");
+  const habitStart = await page.evaluate(() => ({
+    name: habitStartName.textContent,
+    streak: habitStartStreak.textContent,
+    date: habitStartDate.textContent,
+    handled: state.habitStartHandledDate
+  }));
+  assert(habitStart.name === "勉強30分" && habitStart.streak === "29日継続中" && /月\d+日（[日月火水木金土]）/.test(habitStart.date) && !habitStart.handled, "Habitスタート画面の実データ表示が不正");
+  await page.locator("#habitStartButton").click();
+  assert(await page.locator("#dailyMissionDialog").isVisible(), "Habitスタート後にMission設定画面へ進まない");
+  assert(await page.evaluate(() => state.habitStartHandledDate === getLocalDateString() && !state.missionPromptHandledDate), "朝フローの完了日が早すぎるタイミングで保存された");
+  await page.locator("#dailyMissionInputs input").fill("今日のMission");
+  await page.locator("#dailyMissionSaveButton").click();
+  assert(await page.evaluate(() => state.missions.length === 1 && state.missionPromptHandledDate === getLocalDateString()), "Mission決定後の保存状態が不正");
+  await page.reload();
+  assert(await page.locator("#habitStartDialog").isHidden() && await page.locator("#dailyMissionDialog").isHidden(), "同日に朝画面が再表示された");
+
+  await resetApp(() => {
+    const prepared = createInitialState();
+    const today = getLocalDateString();
+    prepared.tutorialCompleted = true;
+    prepared.habit.name = "朝の散歩";
+    prepared.habit.startedDate = addDaysToDateString(today, -2);
+    prepared.habit.lastCompletedDate = getPreviousDateString(today);
+    prepared.habit.streak = 2;
+    prepared.missions = [createMissionEntry("設定済みMission")];
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(prepared));
+  });
+  await page.locator("#habitStartButton").click();
+  assert(await page.locator("#dailyMissionDialog").isHidden(), "設定済みMissionがある日に設定画面が重複表示された");
+  assert(await page.evaluate(() => state.missionPromptHandledDate === getLocalDateString()), "設定済みMissionの日次処理が完了しない");
+
+  await resetApp(() => {
+    const prepared = createInitialState();
+    const today = getLocalDateString();
+    prepared.tutorialCompleted = true;
+    prepared.habit.name = "読書";
+    prepared.habit.startedDate = addDaysToDateString(today, -28);
+    prepared.habit.lastCompletedDate = addDaysToDateString(today, -4);
+    prepared.habit.streak = 26;
+    prepared.habit.totalCompletedDays = 26;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(prepared));
+  });
+  assert(await page.locator("#habitGapDialog").isVisible(), "未記録時に確認画面が最初に表示されない");
+  assert(await page.locator("#habitStartDialog").isHidden() && await page.locator("#dailyMissionDialog").isHidden(), "未記録回答前に後続画面が表示された");
+  assert(await page.locator("#habitGapDays").textContent() === "3日間の未記録", "複数日の未記録表示が不正");
+  await page.locator("#habitContinuedButton").click();
+  assert(await page.locator("#habitStartDialog").isVisible() && await page.locator("#habitStartStreak").textContent() === "29日継続中", "未記録補完後に更新済みStreakでHabit画面が表示されない");
+
+  await resetApp(() => {
+    const prepared = createInitialState();
+    const today = getLocalDateString();
+    prepared.tutorialCompleted = true;
+    prepared.habit.name = "散歩";
+    prepared.habit.startedDate = addDaysToDateString(today, -8);
+    prepared.habit.lastCompletedDate = addDaysToDateString(today, -2);
+    prepared.habit.streak = 7;
+    prepared.habit.totalCompletedDays = 12;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(prepared));
+  });
+  await page.locator("#habitRestartButton").click();
+  assert(await page.locator("#habitStartDialog").isVisible(), "継続終了後にHabitスタート画面へ進まない");
+  assert(await page.locator("#habitStartStreak").textContent() === "今日からスタート" && await page.locator("#habitStartMessage").textContent() === "今日から、また一歩ずつ。", "Habit再スタート時の表示が不正");
+  assert(await page.evaluate(() => state.habit.streak === 0 && state.habit.totalCompletedDays === 12), "Habit再スタートで累計値が変化した");
+
+  await resetApp(() => {
+    const prepared = createInitialState();
+    const today = getLocalDateString();
+    prepared.tutorialCompleted = true;
+    prepared.habit.name = "ストレッチ";
+    prepared.habit.startedDate = today;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(prepared));
+  });
+  await page.reload();
+  assert(await page.locator("#habitStartDialog").isVisible(), "Habitスタート途中終了後に同画面から再開されない");
+  await page.locator("#habitStartButton").click();
+  await page.reload();
+  assert(await page.locator("#habitStartDialog").isHidden() && await page.locator("#dailyMissionDialog").isVisible(), "Mission設定途中終了後の再開位置が不正");
+  await page.locator("#dailyMissionLaterButton").click();
+
+  await resetApp(() => {
+    const prepared = createInitialState();
+    prepared.tutorialCompleted = true;
+    prepared.missionHistory = ["履歴Mission"];
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(prepared));
+  });
+  assert(await page.locator("#habitStartDialog").isHidden() && await page.locator("#dailyMissionDialog").isVisible(), "Habit未設定時に既存フローが妨げられた");
+  await page.locator("#dailyMissionHistoryOpenButton").click();
+  await page.locator("#missionHistoryList button").filter({ hasText: /^履歴Mission$/ }).click();
+  assert(await page.locator("#dailyMissionInputs input").inputValue() === "履歴Mission", "朝Missionへ履歴から追加できない");
+  await page.locator("#dailyMissionSaveButton").click();
+});
+
 await test("Habit登録・達成・取消・再読み込み・二重加算防止", async () => {
   await resetApp(() => {
     const prepared = createInitialState();

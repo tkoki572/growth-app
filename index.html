@@ -246,20 +246,31 @@
     </form>
   </dialog>
 
-  <dialog id="dailyMissionDialog" class="edit-dialog input-sheet daily-mission-dialog">
-    <form id="dailyMissionForm" method="dialog">
-      <h2>今日、できたら嬉しいことは？</h2>
-      <p>今日のMissionを決めてみましょう</p>
+  <dialog id="habitStartDialog" class="morning-dialog habit-start-dialog">
+    <section class="morning-screen">
+      <p id="habitStartDate" class="morning-date"></p>
+      <p class="morning-section-label">Habit</p>
+      <h2 id="habitStartName" class="morning-habit-name"></h2>
+      <p id="habitStartStreak" class="morning-streak"></p>
+      <p id="habitStartMessage" class="morning-message"></p>
+      <button id="habitStartButton" class="morning-primary" type="button">今日をはじめる</button>
+    </section>
+  </dialog>
+
+  <dialog id="dailyMissionDialog" class="morning-dialog daily-mission-dialog">
+    <form id="dailyMissionForm" class="morning-screen" method="dialog">
+      <p id="dailyMissionDate" class="morning-date"></p>
+      <p class="morning-section-label">Mission</p>
+      <h2>今日、できたら嬉しいこと</h2>
       <div id="dailyMissionInputs" class="daily-mission-inputs"></div>
       <div class="daily-mission-entry-actions">
-        <button id="dailyMissionAddButton" class="mission-primary-add" type="button">＋追加</button>
-        <button id="dailyMissionHistoryOpenButton" class="mission-history-open" type="button">↻ 履歴から選ぶ</button>
+        <button id="dailyMissionAddButton" type="button">＋ 追加</button>
+        <button id="dailyMissionHistoryOpenButton" type="button">履歴から選ぶ</button>
       </div>
+      <p class="morning-message daily-mission-message">昨日の自分より、少し前へ。</p>
       <p id="dailyMissionError" class="error-message" role="alert"></p>
-      <div class="dialog-actions daily-mission-actions">
-        <button id="dailyMissionLaterButton" class="secondary-button" type="button">あとで</button>
-        <button id="dailyMissionSaveButton" type="submit" disabled>決定</button>
-      </div>
+      <button id="dailyMissionSaveButton" class="morning-primary" type="submit" disabled>決定</button>
+      <button id="dailyMissionLaterButton" class="morning-text-button" type="button">あとで</button>
     </form>
   </dialog>
 
@@ -337,19 +348,17 @@
     </section>
   </dialog>
 
-  <dialog id="habitGapDialog" class="edit-dialog habit-gap-dialog">
-    <section class="dialog-content">
-      <h2>記録がない日があります</h2>
-      <p>Habitは続けられていましたか？</p>
+  <dialog id="habitGapDialog" class="morning-dialog habit-gap-dialog">
+    <section class="morning-screen">
+      <p id="habitGapDate" class="morning-date"></p>
+      <p class="morning-section-label">Habit</p>
+      <h2 id="habitGapName" class="morning-habit-name"></h2>
+      <p id="habitGapStreak" class="morning-gap-streak"></p>
+      <p id="habitGapDays" class="morning-gap-days"></p>
+      <p class="morning-message">Habitは続けられていましたか？</p>
       <div class="habit-gap-actions">
-        <button id="habitContinuedButton" type="button">
-          <strong>続けていた</strong>
-          <span>記録忘れとして継続します</span>
-        </button>
-        <button id="habitRestartButton" class="secondary-button" type="button">
-          <strong>続けられなかった</strong>
-          <span>今日からまた始めます</span>
-        </button>
+        <button id="habitContinuedButton" class="morning-primary" type="button">続けていた</button>
+        <button id="habitRestartButton" class="morning-secondary" type="button">続けられなかった</button>
       </div>
     </section>
   </dialog>

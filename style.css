@@ -662,24 +662,117 @@ input[type="checkbox"] {
   padding: 7px 13px;
 }
 .onboarding-active body { overflow: hidden; }
-.daily-mission-dialog h2 { font-size: 20px; }
-.daily-mission-dialog {
-  max-height: calc(var(--app-visual-viewport-height, 100dvh) - 24px);
+.morning-dialog {
+  position: fixed;
+  top: var(--app-visual-viewport-top, 0);
+  left: var(--app-visual-viewport-left, 0);
+  width: var(--app-visual-viewport-width, 100%);
+  max-width: none;
+  height: var(--app-visual-viewport-height, 100dvh);
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  color: #354c38;
+  background: #f6f5ef;
+  border: 0;
+  border-radius: 0;
+}
+.morning-dialog::backdrop { background: #f6f5ef; }
+.morning-dialog:focus { outline: none; }
+.morning-screen {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  width: min(100%, 440px);
+  height: 100%;
+  margin: 0 auto;
+  padding: calc(30px + env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
   overflow-y: auto;
+  text-align: center;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
 }
-.daily-mission-dialog form > p { margin: 6px 0 15px; color: var(--color-muted); font-size: 13px; }
-.daily-mission-inputs { display: grid; gap: 8px; }
-.daily-mission-dialog .daily-mission-inputs input { margin-top: 0; }
-.daily-mission-dialog #dailyMissionError { margin: 8px 0 0; color: var(--color-danger); }
-.daily-mission-actions { display: grid; grid-template-columns: 1fr 1fr; }
-.daily-mission-actions button { width: 100%; }
+.morning-date { margin: 0; color: #788174; font-size: 13px; font-weight: 500; }
+.morning-section-label { margin: 42px 0 0; color: #52734f; font-size: 16px; font-weight: 750; letter-spacing: .04em; }
+.morning-habit-name,
+.daily-mission-dialog h2 { margin: 18px 0 0; color: #354c38; font-size: 23px; font-weight: 700; line-height: 1.45; }
+.morning-streak { display: flex; align-items: baseline; justify-content: center; gap: 5px; min-height: 56px; margin: 24px 0 0; color: #52734f; }
+.morning-streak strong { font-size: 44px; font-weight: 650; line-height: 1; }
+.morning-streak span { font-size: 15px; font-weight: 650; }
+.morning-streak .morning-streak-start { align-self: center; font-size: 23px; font-weight: 650; }
+.morning-message { margin: 24px 0 0; color: #52654e; font-size: 14px; line-height: 1.75; }
+.morning-primary,
+.morning-secondary {
+  width: min(100%, 320px);
+  min-height: 50px;
+  border-radius: 12px;
+}
+.morning-primary { color: #fff; background: #52734f; }
+.morning-primary:hover { background: #466443; }
+.morning-secondary { color: #52654e; background: transparent; border: 1px solid #d1d9cc; }
+.morning-secondary:hover { background: rgba(82, 115, 79, .05); }
+.morning-primary:focus-visible,
+.morning-secondary:focus-visible,
+.morning-text-button:focus-visible,
+.daily-mission-entry-actions button:focus-visible {
+  outline: 2px solid rgba(82, 115, 79, .38);
+  outline-offset: 2px;
+}
+.habit-start-dialog .morning-primary { margin-top: 38px; }
+.morning-gap-streak { margin: 24px 0 0; color: #52734f; font-size: 21px; font-weight: 700; }
+.morning-gap-days { margin: 8px 0 0; color: #788174; font-size: 13px; }
+.habit-gap-actions { display: grid; width: min(100%, 320px); gap: 10px; margin-top: 28px; }
+.habit-gap-actions button { width: 100%; }
+.daily-mission-dialog .morning-screen { padding-bottom: max(22px, env(safe-area-inset-bottom)); }
+.daily-mission-inputs { display: grid; width: min(100%, 360px); gap: 8px; margin-top: 24px; }
+.daily-mission-dialog .daily-mission-inputs input {
+  min-height: 48px;
+  margin-top: 0;
+  color: #354c38;
+  background: #fff;
+  border-color: #d1d9cc;
+  border-radius: 11px;
+}
+.daily-mission-entry-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: min(100%, 360px);
+  gap: 8px;
+  margin-top: 9px;
+}
+.daily-mission-entry-actions button {
+  min-height: 40px;
+  padding: 7px 8px;
+  color: #52734f;
+  background: transparent;
+  border: 1px solid #d1d9cc;
+  font-size: 13px;
+  font-weight: 650;
+}
+.daily-mission-entry-actions button:hover { background: rgba(82, 115, 79, .05); }
+.daily-mission-entry-actions button:disabled { color: #9da49a; background: transparent; }
+#dailyMissionAddButton[hidden] + #dailyMissionHistoryOpenButton { grid-column: 1 / -1; }
+.daily-mission-message { margin-top: 24px; }
+.daily-mission-dialog #dailyMissionError { min-height: 20px; margin: 7px 0 0; color: var(--color-danger); }
+.daily-mission-dialog .morning-primary { margin-top: 18px; }
+.morning-text-button {
+  min-height: 40px;
+  margin-top: 8px;
+  padding: 8px 18px;
+  color: #788174;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 600;
+}
+.morning-text-button:hover { color: #52734f; background: transparent; }
 .mission-dialog-actions { display: grid; grid-template-columns: 1fr 1fr; }
 .mission-dialog-actions button { width: 100%; }
 .mission-history-dialog {
   max-height: calc(var(--app-visual-viewport-height, 100dvh) - 24px);
   overflow-y: auto;
+  background: #f6f5ef;
+  border-color: #d1d9cc;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
 }
@@ -740,16 +833,6 @@ input[type="checkbox"] {
 }
 .mission-history-actions { display: block; margin-top: 12px; }
 .mission-history-actions button { width: 100%; }
-.habit-gap-dialog p { margin: 7px 0 18px; color: var(--color-muted); font-size: 14px; }
-.habit-gap-actions { display: grid; gap: 8px; }
-.habit-gap-actions button {
-  display: grid;
-  gap: 3px;
-  min-height: 62px;
-  padding: 10px 14px;
-  text-align: left;
-}
-.habit-gap-actions span { font-size: 12px; font-weight: 400; opacity: .8; }
 .habit-history-dialog {
   max-height: min(560px, calc(100dvh - 32px));
   background: #fcf8ef;

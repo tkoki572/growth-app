@@ -99,6 +99,7 @@ function createInitialState() {
   return {
     version: 18,
     lastUsedDate: getLocalDateString(),
+    habitStartHandledDate: null,
     missionPromptHandledDate: null,
     tutorialCompleted: false,
     totalPoints: 0,
@@ -213,6 +214,11 @@ function mergeState(savedState) {
     tutorialCompleted: typeof savedState?.tutorialCompleted === "boolean"
       ? savedState.tutorialCompleted
       : true,
+    habitStartHandledDate: /^\d{4}-\d{2}-\d{2}$/.test(savedState?.habitStartHandledDate || "")
+      ? savedState.habitStartHandledDate
+      : /^\d{4}-\d{2}-\d{2}$/.test(savedState?.missionPromptHandledDate || "")
+        ? savedState.missionPromptHandledDate
+        : null,
     missionPromptHandledDate: /^\d{4}-\d{2}-\d{2}$/.test(savedState?.missionPromptHandledDate || "")
       ? savedState.missionPromptHandledDate
       : null,
@@ -454,7 +460,14 @@ const elements = {
   habitThemeForm: document.getElementById("habitThemeForm"),
   habitThemeDialogSelect: document.getElementById("habitThemeDialogSelect"),
   habitThemeCancelButton: document.getElementById("habitThemeCancelButton"),
+  habitStartDialog: document.getElementById("habitStartDialog"),
+  habitStartDate: document.getElementById("habitStartDate"),
+  habitStartName: document.getElementById("habitStartName"),
+  habitStartStreak: document.getElementById("habitStartStreak"),
+  habitStartMessage: document.getElementById("habitStartMessage"),
+  habitStartButton: document.getElementById("habitStartButton"),
   dailyMissionDialog: document.getElementById("dailyMissionDialog"),
+  dailyMissionDate: document.getElementById("dailyMissionDate"),
   dailyMissionForm: document.getElementById("dailyMissionForm"),
   dailyMissionInputs: document.getElementById("dailyMissionInputs"),
   dailyMissionError: document.getElementById("dailyMissionError"),
@@ -477,6 +490,10 @@ const elements = {
   habitConfirmCancelButton: document.getElementById("habitConfirmCancelButton"),
   habitConfirmSubmitButton: document.getElementById("habitConfirmSubmitButton"),
   habitGapDialog: document.getElementById("habitGapDialog"),
+  habitGapDate: document.getElementById("habitGapDate"),
+  habitGapName: document.getElementById("habitGapName"),
+  habitGapStreak: document.getElementById("habitGapStreak"),
+  habitGapDays: document.getElementById("habitGapDays"),
   habitContinuedButton: document.getElementById("habitContinuedButton"),
   habitRestartButton: document.getElementById("habitRestartButton"),
   scheduleDialog: document.getElementById("scheduleDialog"),
@@ -492,7 +509,7 @@ setUpEventListeners();
 renderAll();
 renderAppRoute();
 if (!state.tutorialCompleted) startOnboarding();
-else if (!showHabitGapPromptIfNeeded()) showDailyMissionPromptIfNeeded();
+else runMorningFlow();
 window.setInterval(() => {
   refreshForCurrentDate();
 }, 60000);
@@ -500,6 +517,7 @@ window.setInterval(() => {
 function refreshForCurrentDate() {
   const dateChanged = handleDateChange();
   if (dateChanged) {
+    closeMorningDialogs();
     habitCardExpanded = true;
     missionCardExpanded = true;
     todoCardExpanded = !canCollapseTodo();
@@ -509,7 +527,7 @@ function refreshForCurrentDate() {
   }
 
   if (!state.tutorialCompleted || elements.onboardingDialog.open) return;
-  if (!showHabitGapPromptIfNeeded()) showDailyMissionPromptIfNeeded();
+  runMorningFlow();
 }
 
 function handleDateChange() {
@@ -606,6 +624,9 @@ function setUpEventListeners() {
   elements.habitDeleteButton.addEventListener("click", openHabitDeleteConfirmation);
   elements.habitThemeForm.addEventListener("submit", saveHabitTheme);
   elements.habitThemeCancelButton.addEventListener("click", () => elements.habitThemeDialog.close());
+  elements.habitStartButton.addEventListener("click", completeHabitStart);
+  elements.habitStartDialog.addEventListener("cancel", (event) => event.preventDefault());
+  elements.dailyMissionDialog.addEventListener("cancel", (event) => event.preventDefault());
   elements.dailyMissionForm.addEventListener("submit", saveDailyMissions);
   elements.dailyMissionAddButton.addEventListener("click", addDailyMissionInput);
   elements.dailyMissionHistoryOpenButton.addEventListener("click", () => openMissionHistoryDialog("daily"));
@@ -713,17 +734,93 @@ function applyFeatureVisibility() {
   elements.gardenEntryButton.hidden = !GROWTH_GARDEN_ENABLED;
 }
 
+function formatMorningDate(dateString = getLocalDateString()) {
+  const [year, month, day] = dateString.split("-").map(Number);
+  const date = new Date(year, month - 1, day);
+  const weekdays = ["日", "月", "火", "水", "木", "金", "土"];
+  return `${month}月${day}日（${weekdays[date.getDay()]}）`;
+}
+
+function isMorningDialogOpen() {
+  return elements.habitGapDialog.open || elements.habitStartDialog.open || elements.dailyMissionDialog.open;
+}
+
+function closeMorningDialogs() {
+  [elements.habitGapDialog, elements.habitStartDialog, elements.dailyMissionDialog].forEach((dialog) => {
+    if (dialog.open) dialog.close();
+  });
+}
+
+function openMorningDialog(dialog) {
+  if (dialog.open) return;
+  dialog.showModal();
+  dialog.tabIndex = -1;
+  const screen = dialog.querySelector(".morning-screen");
+  window.requestAnimationFrame(() => {
+    if (!dialog.open) return;
+    dialog.focus({ preventScroll: true });
+    if (screen) screen.scrollTop = 0;
+  });
+}
+
+function runMorningFlow() {
+  if (isMorningDialogOpen()) return true;
+  if (showHabitGapPromptIfNeeded()) return true;
+  if (showHabitStartPromptIfNeeded()) return true;
+  return showDailyMissionPromptIfNeeded();
+}
+
+function renderHabitStartPrompt() {
+  const streak = Math.max(0, Number(state.habit.streak) || 0);
+  elements.habitStartDate.textContent = formatMorningDate();
+  elements.habitStartName.textContent = state.habit.name;
+  elements.habitStartStreak.replaceChildren();
+  if (streak > 0) {
+    const number = document.createElement("strong");
+    const unit = document.createElement("span");
+    number.textContent = String(streak);
+    unit.textContent = "日継続中";
+    elements.habitStartStreak.append(number, unit);
+    elements.habitStartMessage.textContent = "今日も、ひとつ積み重ねよう。";
+  } else {
+    const start = document.createElement("strong");
+    start.className = "morning-streak-start";
+    start.textContent = "今日からスタート";
+    elements.habitStartStreak.append(start);
+    elements.habitStartMessage.textContent = "今日から、また一歩ずつ。";
+  }
+}
+
+function showHabitStartPromptIfNeeded() {
+  const today = getLocalDateString();
+  if (!state.habit.name || state.habitStartHandledDate === today) return false;
+  renderHabitStartPrompt();
+  openMorningDialog(elements.habitStartDialog);
+  return true;
+}
+
+function completeHabitStart() {
+  state.habitStartHandledDate = getLocalDateString();
+  saveState();
+  elements.habitStartDialog.close();
+  showDailyMissionPromptIfNeeded();
+}
+
 function showDailyMissionPromptIfNeeded() {
   const today = getLocalDateString();
-  if (state.missionPromptHandledDate === today) return;
-  state.missionPromptHandledDate = today;
-  saveState();
-  if (state.missions.length > 0) return;
+  if (state.missionPromptHandledDate === today) return false;
+  if (state.missions.length > 0) {
+    state.missionPromptHandledDate = today;
+    saveState();
+    return false;
+  }
+  elements.dailyMissionDate.textContent = formatMorningDate(today);
   elements.dailyMissionInputs.innerHTML = "";
   elements.dailyMissionError.textContent = "";
   dailyMissionTargetInput = null;
   addDailyMissionInput();
-  showInputSheet(elements.dailyMissionDialog, elements.dailyMissionInputs.querySelector("input"));
+  openMorningDialog(elements.dailyMissionDialog);
+  return true;
 }
 
 function showInputSheet(dialog, input, selectText = false) {
@@ -783,8 +880,13 @@ function getMissingHabitDayCount() {
 }
 
 function showHabitGapPromptIfNeeded() {
-  if (getMissingHabitDayCount() === 0) return false;
-  if (!elements.habitGapDialog.open) elements.habitGapDialog.showModal();
+  const missingDays = getMissingHabitDayCount();
+  if (missingDays === 0) return false;
+  elements.habitGapDate.textContent = formatMorningDate();
+  elements.habitGapName.textContent = state.habit.name;
+  elements.habitGapStreak.textContent = `${Math.max(0, Number(state.habit.streak) || 0)}日継続`;
+  elements.habitGapDays.textContent = `${missingDays}日間の未記録`;
+  openMorningDialog(elements.habitGapDialog);
   return true;
 }
 
@@ -836,7 +938,7 @@ function continueHabitThroughMissingDays() {
     renderAll();
   }
   elements.habitGapDialog.close();
-  showDailyMissionPromptIfNeeded();
+  showHabitStartPromptIfNeeded();
 }
 
 function restartHabitFromToday() {
@@ -854,7 +956,7 @@ function restartHabitFromToday() {
   saveState();
   renderAll();
   elements.habitGapDialog.close();
-  showDailyMissionPromptIfNeeded();
+  showHabitStartPromptIfNeeded();
 }
 
 function formatHabitHistoryPeriod(startedDate, endedDate) {
@@ -997,6 +1099,7 @@ function finishOnboarding() {
   rememberMissionTexts(onboardingDraft.missions);
   state.tasks.push(...onboardingDraft.todos.map(createTaskEntry));
   state.tutorialCompleted = true;
+  state.habitStartHandledDate = getLocalDateString();
   state.missionPromptHandledDate = getLocalDateString();
   habitCardExpanded = true;
   missionCardExpanded = true;
@@ -1039,6 +1142,8 @@ function updateDailyMissionPrompt() {
 }
 
 function dismissDailyMissionPrompt() {
+  state.missionPromptHandledDate = getLocalDateString();
+  saveState();
   elements.dailyMissionDialog.close();
 }
 
@@ -1056,6 +1161,7 @@ function saveDailyMissions(event) {
   }
   texts.forEach((text) => state.missions.push(createMissionEntry(text)));
   rememberMissionTexts(texts);
+  state.missionPromptHandledDate = getLocalDateString();
   missionCardExpanded = true;
   checkAndAwardAchievementBonus();
   saveState();
